@@ -1,0 +1,39 @@
+# Archivos generados por Maven
+target/
+
+# Archivos compilados
+bin/
+*.class
+
+# Artefactos compilados
+*.war
+*.jar
+*.ear
+
+# Configuracion local de Eclipse
+.classpath
+.project
+.settings/
+.metadata/
+.factorypath
+
+# Configuracion de otros IDE
+.idea/
+.vscode/
+*.iml
+
+# Archivos temporales
+*.tmp
+*.log
+*.bak
+
+# Variables de entorno y credenciales
+.env
+.env.*
+secrets.properties
+credentials.properties
+
+# Archivos del sistema operativo
+Thumbs.db
+Desktop.ini
+.DS_Store
