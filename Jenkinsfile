@@ -82,7 +82,7 @@ pipeline {
                     }
 
                     $puertos = Get-NetTCPConnection `
-                        -LocalPort 8086,8006 `
+                        -LocalPort 8095,8096 `
                         -State Listen `
                         -ErrorAction SilentlyContinue
 
