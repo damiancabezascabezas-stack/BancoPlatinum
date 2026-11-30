@@ -23,9 +23,17 @@ pipeline {
         TOMCAT_SHUTDOWN_PORT = '8096'
 
         PLATINUM_URL = 'http://127.0.0.1:8095/CtaCorriente/login'
+
+        ARTIFACTORY_URL = 'http://localhost:8082/artifactory'
+
+        ARTIFACTORY_REPO = 'bancoplatinum-snapshot'
+
+        ARTIFACT_VERSION = '1.0-SNAPSHOT'
     }
 
     stages {
+
+        // ETAPA 1: PREPARAR PROYECTO
 
         stage('Preparar proyecto') {
 
@@ -48,6 +56,8 @@ pipeline {
                 '''
             }
         }
+
+        // ETAPA 2: CONSTRUIR PROYECTO
 
         stage('Construir proyecto') {
 
@@ -74,6 +84,8 @@ pipeline {
                 echo 'Archivo WAR generado correctamente'
             }
         }
+
+        // ETAPA 3: DESPLEGAR Y EJECUTAR PRUEBAS
 
         stage('Desplegar y ejecutar pruebas') {
 
@@ -519,6 +531,8 @@ pipeline {
             }
         }
 
+        // ETAPA 4: PUBLICAR RESULTADOS
+
         stage('Publicar resultados') {
 
             steps {
@@ -549,6 +563,8 @@ pipeline {
             }
         }
 
+        // ETAPA 5: ARCHIVAR ARTEFACTO
+
         stage('Archivar artefacto') {
 
             steps {
@@ -565,7 +581,133 @@ pipeline {
                 echo 'Archivo CtaCorriente.war almacenado correctamente'
             }
         }
+
+        // ETAPA 6: PUBLICAR EN ARTIFACTORY
+
+        stage('Publicar en Artifactory') {
+
+            steps {
+
+                echo '========================================'
+                echo 'PUBLICANDO ARTEFACTO EN JFROG ARTIFACTORY'
+                echo '========================================'
+
+                withCredentials([
+
+                    string(
+                        credentialsId: 'artifactory-token',
+                        variable: 'ARTIFACTORY_TOKEN'
+                    )
+
+                ]) {
+
+                    powershell '''
+
+                        $ErrorActionPreference = "Stop"
+
+                        # Verificar disponibilidad de Artifactory
+
+                        $ping = Invoke-WebRequest `
+                            -Uri "$env:ARTIFACTORY_URL/api/system/ping" `
+                            -UseBasicParsing `
+                            -TimeoutSec 15
+
+                        if ($ping.StatusCode -ne 200) {
+
+                            throw "Artifactory no se encuentra disponible"
+                        }
+
+                        Write-Host "Artifactory disponible correctamente"
+
+                        # Verificar archivos
+
+                        if (!(Test-Path "target/CtaCorriente.war")) {
+
+                            throw "No se encontro el archivo WAR"
+                        }
+
+                        if (!(Test-Path "pom.xml")) {
+
+                            throw "No se encontro el archivo POM"
+                        }
+
+                        $war = Get-Item "target/CtaCorriente.war"
+
+                        $pom = Get-Item "pom.xml"
+
+                        $version = $env:ARTIFACT_VERSION
+
+                        $repositorio = $env:ARTIFACTORY_REPO
+
+                        $urlBase = $env:ARTIFACTORY_URL
+
+                        # Construir ruta Maven
+
+                        $ruta = "$urlBase/$repositorio/com/platinum/CtaCorriente/$version"
+
+                        $destinoWar = "$ruta/CtaCorriente-$version.war"
+
+                        $destinoPom = "$ruta/CtaCorriente-$version.pom"
+
+                        # Configurar autenticacion
+
+                        $headers = @{
+
+                            Authorization = "Bearer $env:ARTIFACTORY_TOKEN"
+                        }
+
+                        Write-Host "Repositorio: $repositorio"
+
+                        Write-Host "Version: $version"
+
+                        Write-Host "Artefacto: $($war.Name)"
+
+                        Write-Host "Tamano: $($war.Length) bytes"
+
+                        # Publicar archivo WAR
+
+                        Write-Host "Publicando archivo WAR"
+
+                        $respuestaWar = Invoke-WebRequest `
+                            -Uri $destinoWar `
+                            -Method Put `
+                            -Headers $headers `
+                            -InFile $war.FullName `
+                            -ContentType "application/octet-stream" `
+                            -UseBasicParsing `
+                            -TimeoutSec 120
+
+                        Write-Host "Estado HTTP WAR: $($respuestaWar.StatusCode)"
+
+                        # Publicar archivo POM
+
+                        Write-Host "Publicando archivo POM"
+
+                        $respuestaPom = Invoke-WebRequest `
+                            -Uri $destinoPom `
+                            -Method Put `
+                            -Headers $headers `
+                            -InFile $pom.FullName `
+                            -ContentType "application/xml" `
+                            -UseBasicParsing `
+                            -TimeoutSec 120
+
+                        Write-Host "Estado HTTP POM: $($respuestaPom.StatusCode)"
+
+                        Write-Host "========================================"
+                        Write-Host "ARTEFACTOS PUBLICADOS CORRECTAMENTE"
+                        Write-Host "========================================"
+
+                        Write-Host "WAR: $destinoWar"
+
+                        Write-Host "POM: $destinoPom"
+                    '''
+                }
+            }
+        }
     }
+
+    // ACCIONES POSTERIORES A LA EJECUCION
 
     post {
 
@@ -582,6 +724,18 @@ pipeline {
             echo '========================================'
             echo 'PIPELINE BANCO PLATINUM'
             echo 'EJECUTADO CORRECTAMENTE'
+            echo '========================================'
+
+            echo 'Compilacion Maven exitosa'
+
+            echo 'Pruebas automatizadas exitosas'
+
+            echo 'Reportes XML generados'
+
+            echo 'Artefacto WAR almacenado en Jenkins'
+
+            echo 'Artefactos publicados en Artifactory'
+
             echo '========================================'
         }
 
