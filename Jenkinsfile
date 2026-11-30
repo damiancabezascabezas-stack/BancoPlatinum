@@ -30,7 +30,7 @@ pipeline {
 
         PLATINUM_TEST_PASSWORD = "${PLATINUM_LOGIN_PSW}"
 
-        PLATINUM_URL = 'http://localhost:8086/CtaCorriente/login'
+        PLATINUM_URL = 'http://localhost:8096/CtaCorriente/login'
     }
 
     stages {
@@ -119,7 +119,7 @@ pipeline {
 
                     [xml]$config = Get-Content $archivo -Raw
 
-                    $config.Server.SetAttribute("port", "8006")
+                    $config.Server.SetAttribute("port", "8096")
 
                     foreach ($servicio in $config.Server.Service) {
 
@@ -131,9 +131,9 @@ pipeline {
 
                                 $servicio.RemoveChild($conector) | Out-Null
 
-                            } elseif ($conector.GetAttribute("port") -eq "8080") {
+                            } elseif ($conector.GetAttribute("port") -eq "8095") {
 
-                                $conector.SetAttribute("port", "8086")
+                                $conector.SetAttribute("port", "8096")
                                 $conector.SetAttribute("address", "127.0.0.1")
                             }
                         }
